@@ -94,8 +94,10 @@ INFO hermes.plugins.checkpoint_resume: checkpoint-resume: injected 702 chars int
 - A new session often arms twice (`on_session_open` and `on_session_start` fire on worker threads and
   overlap). A claim is written before the command work so the second arm skips it, and injection still
   happens once.
-- `requires_hermes: ">=0.23.3"` — floor taken from the tag containing `on_session_open`
-  (commit `e412d4c6a4`, first shipped in the v0.23.3 line).
+- `requires_hermes: ">=0.23.1"` — floor taken from the earliest Hermes release whose tag contains
+  `on_session_open` (commit `e412d4c6a4`, in v0.23.1, released 2026-11-10). Older releases lack that
+  hook; `post_compaction` and `pre_llm_call` are older and `PluginState` landed in v0.21.6, so the
+  hook is what binds.
 
 ## Disclosure
 

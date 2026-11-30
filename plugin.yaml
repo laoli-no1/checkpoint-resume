@@ -1,8 +1,8 @@
 name: checkpoint-resume
 label: Checkpoint Resume
 kind: standalone
-version: 0.2.1
-requires_hermes: ">=0.23.3"
+version: 0.2.2
+requires_hermes: ">=0.23.1"
 license: MIT
 homepage: https://github.com/laoli-no1/checkpoint-resume
 tags: [compaction, context, session, automation]
