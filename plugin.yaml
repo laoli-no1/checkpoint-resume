@@ -1,8 +1,11 @@
 name: checkpoint-resume
 label: Checkpoint Resume
 kind: standalone
-version: 0.2.0
+version: 0.2.1
 requires_hermes: ">=0.23.3"
+license: MIT
+homepage: https://github.com/laoli-no1/checkpoint-resume
+tags: [compaction, context, session, automation]
 author: lilao
 description: >
   Re-arm a working-status digest after a context compaction or a new session, without waiting for the
@@ -12,7 +15,8 @@ description: >
   user message exactly once. Unconfigured it runs nothing and injects nothing, so it costs zero tokens.
   It is not a memory system and not a compressor: it re-injects live output from commands you already
   have. Disclosures: no network calls; no LLM calls; runs only the commands you list in
-  `plugins.entries.checkpoint-resume.config.inject_commands` via subprocess with a per-command timeout;
+  `plugins.entries.checkpoint-resume.settings.inject_commands` (the legacy `.config` subtree is also
+  honoured) via subprocess with a per-command timeout;
   those commands may read whatever your own scripts read, so their reach is your reach; writes only the
   plugin's own `plugin-data/` state file under the host quota; injected text is capped at `max_chars`
   (default 2600) and at `max_commands` (default 6); every callback is fail-open (a failure logs and the
@@ -22,3 +26,44 @@ provides_hooks:
   - on_session_open
   - on_session_start
   - pre_llm_call
+config_schema:
+  inject_commands:
+    type: list
+    default: []
+    required: false
+    description: "Commands whose live output gets re-injected. Each item is an argv list, a command string, or {label, argv|command, cwd}. Empty = run nothing, inject nothing."
+  max_commands:
+    type: int
+    default: 6
+    required: false
+    description: "Cap on how many inject_commands run per digest."
+  max_chars:
+    type: int
+    default: 2600
+    required: false
+    description: "Cap on the injected text; later commands are cut first."
+  command_timeout_seconds:
+    type: int
+    default: 25
+    required: false
+    description: "Per-command timeout; keep it under the core hook callback timeout."
+  max_age_seconds:
+    type: int
+    default: 21600
+    required: false
+    description: "Drop a digest that was never consumed within this many seconds."
+  skip_subagents:
+    type: bool
+    default: true
+    required: false
+    description: "Do not inject into delegated subagent sessions."
+  require_nonempty:
+    type: bool
+    default: true
+    required: false
+    description: "Only arm the injection when at least one command produced output."
+  note:
+    type: str
+    default: ""
+    required: false
+    description: "Optional line injected above the command output."

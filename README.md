@@ -42,7 +42,7 @@ plugins:
   entries:
     checkpoint-resume:
       enabled: true
-      config:
+      settings:                     # where Hermes stores a plugin's own settings (`config:` is still read, legacy)
         inject_commands:
           - label: "open work items"
             argv: ["/usr/bin/python3", "/path/to/your/open_items.py"]
