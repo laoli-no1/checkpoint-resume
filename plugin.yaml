@@ -1,0 +1,24 @@
+name: checkpoint-resume
+label: Checkpoint Resume
+kind: standalone
+version: 0.2.0
+requires_hermes: ">=0.23.3"
+author: lilao
+description: >
+  Re-arm a working-status digest after a context compaction or a new session, without waiting for the
+  user to ask. On `post_compaction`, `on_session_open` and `on_session_start` the plugin runs the local
+  commands you configure (`inject_commands`, argv lists), stores their real output as pending per-session
+  state, and the next `pre_llm_call` returns it as `{"context": ...}` so Hermes appends it to that turn's
+  user message exactly once. Unconfigured it runs nothing and injects nothing, so it costs zero tokens.
+  It is not a memory system and not a compressor: it re-injects live output from commands you already
+  have. Disclosures: no network calls; no LLM calls; runs only the commands you list in
+  `plugins.entries.checkpoint-resume.config.inject_commands` via subprocess with a per-command timeout;
+  those commands may read whatever your own scripts read, so their reach is your reach; writes only the
+  plugin's own `plugin-data/` state file under the host quota; injected text is capped at `max_chars`
+  (default 2600) and at `max_commands` (default 6); every callback is fail-open (a failure logs and the
+  turn proceeds normally); no credentials, no telemetry, no self-updating code.
+provides_hooks:
+  - post_compaction
+  - on_session_open
+  - on_session_start
+  - pre_llm_call
