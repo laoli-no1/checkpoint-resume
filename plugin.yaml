@@ -1,7 +1,7 @@
 name: checkpoint-resume
 label: Checkpoint Resume
 kind: standalone
-version: 0.2.2
+version: 0.3.0
 requires_hermes: ">=0.23.1"
 license: MIT
 homepage: https://github.com/laoli-no1/checkpoint-resume
@@ -9,14 +9,17 @@ tags: [compaction, context, session, automation]
 author: lilao
 description: >
   Re-arm a working-status digest after a context compaction or a new session, without waiting for the
-  user to ask. On `post_compaction`, `on_session_open` and `on_session_start` the plugin runs the local
-  commands you configure (`inject_commands`, argv lists), stores their real output as pending per-session
-  state, and the next `pre_llm_call` returns it as `{"context": ...}` so Hermes appends it to that turn's
-  user message exactly once. Unconfigured it runs nothing and injects nothing, so it costs zero tokens.
-  It is not a memory system and not a compressor: it re-injects live output from commands you already
-  have. Disclosures: no network calls; no LLM calls; runs only the commands you list in
+  user to ask. On `post_compaction`, `on_session_open` and `on_session_start` the plugin only marks the
+  session pending (a tiny per-session flag in its own state file); the next `pre_llm_call` runs the
+  local commands you configure (`inject_commands`, argv lists) at that moment and returns their live
+  output as `{"context": ...}` so Hermes appends it to that turn's user message exactly once — the
+  injected text is never an arm-time snapshot. A `post_compaction` kind filter (`arm_kinds`, default
+  summarize) and `skip_platforms` bound where it fires; the inject-time command run is bounded by
+  `inject_budget_seconds`. Unconfigured it arms nothing, runs nothing and injects nothing, so it costs
+  zero tokens. It is not a memory system and not a compressor: it re-injects live output from commands
+  you already have. Disclosures: no network calls; no LLM calls; runs only the commands you list in
   `plugins.entries.checkpoint-resume.settings.inject_commands` (the legacy `.config` subtree is also
-  honoured) via subprocess with a per-command timeout;
+  honoured) via subprocess with per-command and total-inject timeouts;
   those commands may read whatever your own scripts read, so their reach is your reach; writes only the
   plugin's own `plugin-data/` state file under the host quota; injected text is capped at `max_chars`
   (default 2600) and at `max_commands` (default 6); every callback is fail-open (a failure logs and the
@@ -46,7 +49,22 @@ config_schema:
     type: int
     default: 25
     required: false
-    description: "Per-command timeout; keep it under the core hook callback timeout."
+    description: "Per-command timeout at inject time (commands no longer run in the boundary hooks)."
+  inject_budget_seconds:
+    type: int
+    default: 30
+    required: false
+    description: "Total wall-clock cap for all inject_commands in one pre_llm_call; later commands are reported as not run."
+  arm_kinds:
+    type: list
+    default: ["summarize"]
+    required: false
+    description: "post_compaction kinds that arm the digest (e.g. summarize). Empty list = arm on every kind, including tool-result prunes."
+  skip_platforms:
+    type: list
+    default: []
+    required: false
+    description: "Platforms that never arm and never receive injection, e.g. [\"cron\"] to keep scheduled runs untouched."
   max_age_seconds:
     type: int
     default: 21600
